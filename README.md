@@ -1,5 +1,7 @@
 # ECI Candidate Photos
 
+[![ECI candidate photos DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24395870.svg)](https://doi.org/10.5281/zenodo.24395870)
+
 Photographs of 36,122 candidates in India's 2024 Lok Sabha election and in every
 state assembly election from November 2023 to May 2026, as the Election
 Commission of India (ECI) showed them on its results website. Each photo is
