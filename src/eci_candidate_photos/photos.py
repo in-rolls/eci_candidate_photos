@@ -1,14 +1,17 @@
 """Download each joined candidate's photo, byte for byte as served.
 
-The photo is fetched from ECI's own URL; where that fails, from the Wayback
-Machine's raw copy of the same URL. Files go to photos/<election>/ under ECI's
-file name and are listed in data/manifest.csv with where they came from, their
-SHA-256, size and pixel dimensions. A photo already saved with a matching hash
-is not fetched again, so the step can be stopped and rerun.
+The photo is fetched from ECI's own URL; where that fails, from ECI's current
+photo server (suvidhaac.eci.gov.in, which serves the same candprofile/ paths
+that encore.eci.gov.in and suvidha.eci.gov.in did), and then from the Wayback
+Machine's raw copy of the original URL. Files go to photos/<election>/ under
+ECI's file name and are listed in data/manifest.csv with where they came from,
+their SHA-256, size and pixel dimensions. A photo already saved with a matching
+hash is not fetched again, so the step can be stopped and rerun.
 
     python -m eci_candidate_photos.photos 2024_lok_sabha
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -35,11 +38,22 @@ def attempt(url, timeout):
     return None, f"HTTP {response.status_code}"
 
 
+# ECI's older photo hosts and the path prefix the same files now sit under.
+MOVED = re.compile(r"^https://(?:encore|suvidha)\.eci\.gov\.in/ac/public/uploads1/")
+CURRENT = "https://suvidhaac.eci.gov.in/uploads1/"
+
+
 def fetch(url):
-    """(bytes, where) from ECI, else from the Wayback Machine; (None, reason)."""
+    """(bytes, where) from ECI, else from ECI's current photo server, else
+    from the Wayback Machine; (None, reason)."""
     content, eci = attempt(url, 30)
     if content:
         return content, "eci"
+    if MOVED.match(url):
+        content, moved = attempt(MOVED.sub(CURRENT, url), 30)
+        if content:
+            return content, "eci (suvidhaac)"
+        eci += f", suvidhaac {moved}"
     content, wayback = attempt(f"https://web.archive.org/web/2026id_/{url}", 60)
     if content:
         return content, "wayback"
