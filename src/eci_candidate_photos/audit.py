@@ -26,14 +26,14 @@ import csv
 import gzip
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 
 import pandas as pd
 from indic_transliteration import sanscript
 from lxml import html as lxml_html
 
-from eci_candidate_photos.common import BUILD, check, election, read_pages
+from eci_candidate_photos.common import BUILD, check, election, read_pages, source
 from eci_candidate_photos.join import JOIN
 
 KEY = ["State_Name", "Year", "month", "Poll_No", "Constituency_No", "Position"]
@@ -45,6 +45,10 @@ def page_boxes(text):
     boxes = {}
     for box in tree.xpath("//div[contains(@class, 'cand-box')]"):
         src = box.xpath(".//figure//img/@src")[0]
+        if src.endswith("nota.jpg"):
+            continue
+        if src in boxes:
+            raise ValueError("duplicate photo URL on a single page")
         divs = [
             " ".join(d.text_content().split())
             for d in box.xpath(".//div[contains(@class, 'status')]/div")
@@ -52,9 +56,9 @@ def page_boxes(text):
         votes = next((int(t.split()[0]) for t in divs if t[:1].isdigit()), None)
         result = next(
             (
-                t
+                t.lower()
                 for t in divs
-                if t in ("won", "lost", "leading", "trailing", "विजयी", "हारा")
+                if t.lower() in ("won", "lost", "leading", "trailing", "विजयी", "हारा")
             ),
             None,
         )
@@ -91,16 +95,29 @@ def eci_rows(item):
     return rows
 
 
+def page_seat(page, states):
+    """The file names encode the ECI state code and constituency number."""
+    code = page.removeprefix("candidateswise-").removesuffix(".htm")
+    state = states[code[:3]].removeprefix("NCT OF ").replace(" and ", " & ")
+    return state.replace(" ", "_"), int(code[3:])
+
+
 def main():
     join = pd.read_csv(JOIN, low_memory=False, dtype=dict.fromkeys(KEY[1:], "Int64"))
-    if join["election"].isna().any():
-        raise ValueError("missing election")
+    if set(join["election"]) != set(source()["elections"]):
+        raise ValueError("join and source list different elections")
+    with open("data/state_codes.csv", encoding="utf-8") as file:
+        states = {row["code"]: row["state"] for row in csv.DictReader(file)}
     failures, flagged = [], []
     for name, rows in join.groupby("election"):
         item = election(name)
         pages = read_pages(name)
         eci = eci_rows(item)
         boxes = {page: page_boxes(text) for page, text in pages.items()}
+        expected = Counter((p, url) for p in boxes for url in boxes[p])
+        if Counter(zip(rows.page, rows.photo_url)) != expected:
+            failures.append((name, "page candidates missing or repeated", ""))
+        selection = item["eci_results"]["select"]
         exempt = {
             (entry["page"], entry["candidate"])
             for entry in item.get("not_in_eci_results", [])
@@ -126,11 +143,22 @@ def main():
                     failures.append((name, "missing key", r.page))
                 continue
             key = tuple(map(str, fields))
+            if (
+                page_seat(r.page, states) != (r.State_Name, r.Constituency_No)
+                or r.Year != selection["Year"]
+                or r.month != selection["month"]
+                or r.Poll_No != 0
+            ):
+                failures.append((name, "contest differs", str(key)))
             if key in seen:
                 failures.append((name, "key appears twice", str(key)))
             seen.add(key)
             row = eci.get(key)
-            if row is None or row["Candidate"] != r.eci_results_candidate:
+            if (
+                row is None
+                or row["Party"] == "NOTA"
+                or row["Candidate"] != r.eci_results_candidate
+            ):
                 failures.append((name, "eci_results row differs", str(key)))
                 continue
             final = float(row["Votes"]) if row["Votes"] else None
