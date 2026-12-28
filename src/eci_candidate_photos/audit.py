@@ -26,7 +26,7 @@ import csv
 import gzip
 import re
 import unicodedata
-from collections import Counter, defaultdict
+from collections import defaultdict
 from difflib import SequenceMatcher
 
 import pandas as pd
@@ -85,39 +85,58 @@ def eci_rows(item):
             key = tuple(
                 str(int(float(row[k]))) if k != "State_Name" else row[k] for k in KEY
             )
+            if key in rows:
+                raise ValueError(f"duplicate eci_results key: {key}")
             rows[key] = row
     return rows
 
 
 def main():
-    join = pd.read_csv(JOIN, low_memory=False)
+    join = pd.read_csv(JOIN, low_memory=False, dtype=dict.fromkeys(KEY[1:], "Int64"))
+    if join["election"].isna().any():
+        raise ValueError("missing election")
     failures, flagged = [], []
     for name, rows in join.groupby("election"):
         item = election(name)
         pages = read_pages(name)
         eci = eci_rows(item)
         boxes = {page: page_boxes(text) for page, text in pages.items()}
-        keyed = rows[rows["Position"].notna()]
-        keys = [
-            (r.State_Name, *(str(int(getattr(r, k))) for k in KEY[1:]))
-            for r in keyed.itertuples()
-        ]
-        dup = [k for k, n in Counter(keys).items() if n > 1]
-        failures += [(name, "key appears twice", str(k)) for k in dup]
+        exempt = {
+            (entry["page"], entry["candidate"])
+            for entry in item.get("not_in_eci_results", [])
+        }
         by_seat = defaultdict(list)
         for key, row in eci.items():
             by_seat[key[:5]].append(row)
-        for r, key in zip(keyed.itertuples(), keys):
-            box = boxes[r.page].get(r.photo_url)
-            votes = None if pd.isna(r.votes) else int(r.votes)
+        seen = set()
+        for r in rows.itertuples():
+            box = boxes.get(r.page, {}).get(r.photo_url)
+            votes = None if pd.isna(r.votes) else r.votes
             # Whitespace inside a name ("YENUMULA  KESAVA REDDY") is not compared.
             same_name = box and box[0] == " ".join(str(r.candidate).split())
             if not same_name or box[1] != votes:
                 failures.append((name, "page box differs", f"{r.page} {r.candidate}"))
+            fields = [getattr(r, k) for k in KEY]
+            if any(pd.isna(fields)):
+                if (
+                    not all(pd.isna(fields))
+                    or r.join_basis != "not_in_eci_results"
+                    or (r.page, r.candidate) not in exempt
+                ):
+                    failures.append((name, "missing key", r.page))
+                continue
+            key = tuple(map(str, fields))
+            if key in seen:
+                failures.append((name, "key appears twice", str(key)))
+            seen.add(key)
             row = eci.get(key)
             if row is None or row["Candidate"] != r.eci_results_candidate:
                 failures.append((name, "eci_results row differs", str(key)))
                 continue
+            final = float(row["Votes"]) if row["Votes"] else None
+            copied = None if pd.isna(r.eci_results_votes) else r.eci_results_votes
+            if final != copied:
+                failures.append((name, "eci_results votes differ", str(key)))
             if box and box[2] and key[5] != "1":
                 failures.append((name, "page winner not Position 1", str(key)))
             seat = [c for c in by_seat[key[:5]] if c["Party"] != "NOTA"]

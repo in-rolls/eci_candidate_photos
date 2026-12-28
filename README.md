@@ -2,16 +2,16 @@
 
 [![ECI candidate photos DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24395870.svg)](https://doi.org/10.5281/zenodo.24395870)
 
-Photographs of 36,122 candidates in India's 2024 Lok Sabha election and in every
-state assembly election from November 2023 to May 2026, as the Election
-Commission of India (ECI) showed them on its results website. Each photo is
-matched to the candidate's row in
+Photographs for 36,122 candidate entries in India's 2024 Lok Sabha election
+and the state assembly elections from November 2023 to May 2026, as the
+Election Commission of India (ECI) showed them on its results website.
+The count covers candidates with a row in
 [in-rolls/eci_results](https://github.com/in-rolls/eci_results). Candidates
 submit the photograph with their nomination papers, and since 2015 ECI has
 printed it next to their name on the ballot.
 
-- [`photos/<election>/`](photos/): one JPEG per candidate, under ECI's file
-  name, byte for byte as ECI served it. The photos take 1.8 GB; the median is
+- [`photos/<election>/`](photos/): JPEGs under ECI's file names, byte for byte
+  as ECI served them. The photos take 1.8 GB. The median is
   27 KB and 356 by 450 pixels.
 - [`data/eci_results_join.csv`](data/eci_results_join.csv): one row per
   candidate, with the candidate's key in eci_results and the photo's path.
@@ -32,7 +32,7 @@ version; version v2026.11 (commit 3f9ddb2) is
 |---|---|---|
 | Lok Sabha, 2024 | all | 8,359 of 8,359 |
 | Assemblies, Nov 2023 | Chhattisgarh, Madhya Pradesh, Mizoram, Rajasthan, Telangana | 4,388 of 8,042 |
-| Karanpur by-poll, Jan 2024 | Rajasthan | 0 of 12 |
+| Karanpur adjourned poll, Jan 2024 | Rajasthan | 0 of 12 |
 | Assemblies, Jun 2024 | Andhra Pradesh, Arunachal Pradesh, Odisha, Sikkim | 3,961 of 3,961 |
 | Assemblies, Oct 2024 | Haryana, Jammu and Kashmir | 1,904 of 1,904 |
 | Assemblies, Nov 2024 | Jharkhand, Maharashtra | 5,347 of 5,347 |
@@ -51,29 +51,42 @@ server returns.
 
 ## Use with eci_results
 
-eci_results identifies a candidate by six columns: `State_Name`, `Year`,
-`month`, `Poll_No`, `Constituency_No` and `Position`. The join file carries all
-six, so a merge on them attaches a photo to each candidate. The name alone will
-not do: 16 pairs of candidates in 15 Lok Sabha seats share a name.
+The six columns below identify a candidate within one results file. In the
+photo table, 396 combinations occur in both Lok Sabha and assembly contests
+in June 2024. Keep the downloaded photos and select the election before
+merging. Names alone will not do. In 15 Lok Sabha seats, 16 pairs of
+candidates share a name.
 
 ```python
 import pandas as pd
 
 url = "https://raw.githubusercontent.com/in-rolls/eci_results/main/data/release/"
-results = pd.read_csv(url + "GE_2024.csv.gz", low_memory=False)
 photos = pd.read_csv("data/eci_results_join.csv", low_memory=False)
-
+manifest = pd.read_csv("data/manifest.csv")
 key = ["State_Name", "Year", "month", "Poll_No", "Constituency_No", "Position"]
-results = results.merge(photos[key + ["photo_path"]], on=key, how="left")
+downloaded = manifest.loc[manifest.status == "ok", "path"]
+photos = photos[photos.photo_path.isin(downloaded)].dropna(subset=key)
+national = photos.election == "2024_lok_sabha"
 
-results[results.Candidate == "CHANDESHWAR PRASAD"][["Party", "Votes", "photo_path"]]
+def attach(results, selected):
+    return results.merge(
+        selected[key + ["photo_path"]], on=key, how="left", validate="one_to_one"
+    )
+
+ls = attach(pd.read_csv(url + "GE_2024.csv.gz", low_memory=False), photos[national])
+ae = attach(pd.read_csv(url + "AE_2023_2026.csv.gz", low_memory=False), photos[~national])
+
+ls[ls.Candidate == "CHANDESHWAR PRASAD"][["Party", "Votes", "photo_path"]]
 # JD(U)  300444  photos/2024_lok_sabha/CHAND-2024-11849.jpg
 # IND      5378  photos/2024_lok_sabha/CHAND-2024-12793.jpg
 ```
 
-The assemblies work the same way with `AE_2023_2026.csv.gz`. NOTA rows get no
-photo. The join file also lists Mukeshkumar Dalal, elected unopposed in Surat
-in 2024; eci_results leaves that seat out, so his key columns are empty.
+The merge keeps all 8,901 Lok Sabha rows and all 34,198 assembly rows.
+No NOTA row gets a photo. The 12 Karanpur entries have planned paths but no
+downloads. The results pinned here date that poll to January 2024. The current
+assembly file groups it with the December 2023 election. The join file also
+lists Mukeshkumar Dalal, elected unopposed in Surat in 2024. His key columns
+are empty because eci_results leaves that seat out.
 
 ## How the photos were collected
 
@@ -113,12 +126,13 @@ so they play no part in the match.
 
 `make audit` checks the join by a second route that shares no code with it. It
 reads the saved pages again with a different HTML parser and eci_results with
-Python's csv module, then requires three things of every row: the photo,
-name and votes match a box on the page; the key exists once in eci_results with
-the same name and votes; and the candidate a page marks as the winner is
-Position 1. All 36,135 rows pass. The audit caught two errors in an earlier
-version of the match, both since fixed: tied candidates on Hindi pages paired
-at random, and the two Sathish namesakes crossed.
+Python's csv module, then checks all 36,135 entries. The photo URL,
+name and votes must match a box on the page. For the 36,134 rows with a
+results key, the key must occur once in the pinned results file, the copied
+name and final votes must agree, and each page winner must be Position 1.
+Surat is the one documented exception without a key. The audit caught two
+errors in an earlier version of the match, both since fixed. Tied candidates on
+Hindi pages were paired at random, and the two Sathish namesakes were crossed.
 
 The audit also lists 63 pairs whose eci_results name is not the closest name in
 the seat (`data/build/audit_names.csv`). Each was read: 59 are one person
@@ -128,7 +142,7 @@ whose count matched exactly.
 
 Seven people ran in two seats and have one photo for both: for two, ECI serves
 one file to both seats' pages; for five, it serves the same image under two
-file names. So the 36,122 candidates have 36,121 files.
+file names. Including Surat, 36,123 entries with a photo share 36,121 files.
 
 ## Rebuild
 
