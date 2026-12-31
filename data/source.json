@@ -29,6 +29,18 @@
           "Year": 2023,
           "month": 12
         }
+      },
+      "affidavit": {
+        "portal": "https://affidavit.eci.gov.in",
+        "election": "22-AC-GENERAL-3-43",
+        "archive": {
+          "path": "data/raw/affidavit/2023_12_assemblies.tar.gz",
+          "sha256": "19d3257ac6a60a65aa99f35946ea15a5914484b5d80f374a1d727def1ad9817e"
+        },
+        "expect": {
+          "seats": 306,
+          "candidates": 3654
+        }
       }
     },
     "2024_01_karanpur": {

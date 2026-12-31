@@ -101,3 +101,47 @@ def test_identical_result_in_another_contest_fails(example, field, wrong):
     rows.to_csv(audit.JOIN, index=False)
     with pytest.raises(SystemExit, match="failures"):
         audit.main()
+
+
+@pytest.mark.parametrize("swapped", [False, True])
+def test_reject_namesakes_swapped_across_party(example, monkeypatch, swapped):
+    _, results = example
+    page = "S01_008_p01.html"
+    key = dict(State_Name="Andhra_Pradesh", Year=2024, month=6, Poll_No=0)
+    official = [
+        dict(key, Constituency_No=8, Position=1, Candidate="A", Party="P", Votes=42),
+        dict(key, Constituency_No=8, Position=2, Candidate="A", Party="IND", Votes=7),
+    ]
+    pd.DataFrame(official).to_csv(results, index=False)
+    cards = [("p.jpg", "A", "Party P"), ("i.jpg", "A", "Independent")]
+    item = {
+        "eci_results": {"select": {"Year": 2024, "month": 6}},
+        "affidavit": {},
+    }
+    monkeypatch.setattr(audit, "election", lambda _: item)
+    monkeypatch.setattr(audit, "read_pages", lambda _: {})
+    monkeypatch.setattr(
+        audit, "affidavit_cards", lambda _: ({page: cards}, {("S01", 8): 2})
+    )
+    rows = [
+        dict(
+            row,
+            election="test",
+            language="en",
+            page=page,
+            candidate=name,
+            party=party,
+            photo_url=url,
+            votes=None,
+            eci_results_candidate="A",
+            eci_results_votes=row["Votes"],
+            join_basis="name and party (affidavit)",
+        )
+        for row, (url, name, party) in zip(official, cards[::-1] if swapped else cards)
+    ]
+    pd.DataFrame(rows).to_csv(audit.JOIN, index=False)
+    if swapped:
+        with pytest.raises(SystemExit, match="failures"):
+            audit.main()
+    else:
+        audit.main()

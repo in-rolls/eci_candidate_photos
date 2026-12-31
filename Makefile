@@ -1,4 +1,4 @@
-.PHONY: sync pages parse join audit photos all test lint
+.PHONY: sync pages affidavit parse join audit photos all test lint
 
 ELECTION ?= 2024_lok_sabha
 
@@ -8,6 +8,12 @@ sync:
 # Archived candidate pages from the Wayback Machine (about 10 minutes per election).
 pages:
 	uv run python -m eci_candidate_photos.pages $(ELECTION)
+
+# ECI's affidavit portal, for seats with no archived page; stops at 150
+# requests a run (the portal refuses more) and resumes on the next. Then pack:
+# uv run python -m eci_candidate_photos.affidavit pack $(ELECTION) $(DIR)
+affidavit:
+	uv run python -m eci_candidate_photos.affidavit fetch $(ELECTION) $(DIR) --max-requests 150
 
 parse:
 	uv run python -m eci_candidate_photos.parse $(ELECTION)
