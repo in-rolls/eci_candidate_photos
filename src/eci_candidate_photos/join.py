@@ -3,15 +3,11 @@
 The election's rows are taken from eci_results by `select` in
 data/source.json (Year and month), general polls only (Poll_No 0), NOTA
 dropped. Candidates are joined within the seat (state and constituency
-number) in two passes:
+number) by minimizing the total vote and name discrepancy across
+all candidates (see match). A unique, equal vote count identifies the join
+basis after the assignment. It does not force a match.
 
-1. Votes. Within a seat a vote count is almost always unique, so a candidate
-   whose count is unique on both sides is joined on it.
-2. Name, letters only, for the rest: candidates with tied counts, and seats
-   where the archived page caught a count slightly different from ECI's final
-   report. Hindi pages print names in Devanagari, which are transliterated.
-
-`join_basis` records the pass. Pairs whose two names share no word are counted
+Pairs whose two names share no word are counted
 as a check; on Hindi pages the check does not apply.
 
 Seats with no archived page are filled, where data/source.json names an
@@ -32,7 +28,7 @@ any candidate is left unmatched in a seat that has a page, or if a page has no
 seat in eci_results and data/source.json gives no reason.
 
 Each row carries eci_results' own key for the candidate: State_Name, Year,
-month, Poll_No, Constituency_No and Position, which are unique in eci_results.
+month, Poll_No, Constituency_No and Position, unique within a release file.
 The name is not a key, because namesakes share a seat (16 pairs in the 2024 Lok
 Sabha).
 

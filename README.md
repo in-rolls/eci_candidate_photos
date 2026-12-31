@@ -37,7 +37,7 @@ the 3,654 November 2023 photos from the affidavit portal and Karanpur's 12.
 |---|---|---|
 | Lok Sabha, 2024 | all | 8,359 of 8,359 |
 | Assemblies, Nov 2023 | Chhattisgarh, Madhya Pradesh, Mizoram, Rajasthan, Telangana | 8,042 of 8,042 |
-| Karanpur by-poll, Jan 2024 | Rajasthan | 12 of 12 |
+| Karanpur adjourned poll, Jan 2024 | Rajasthan | 12 of 12 |
 | Assemblies, Jun 2024 | Andhra Pradesh, Arunachal Pradesh, Odisha, Sikkim | 3,961 of 3,961 |
 | Assemblies, Oct 2024 | Haryana, Jammu and Kashmir | 1,904 of 1,904 |
 | Assemblies, Nov 2024 | Jharkhand, Maharashtra | 5,347 of 5,347 |
@@ -181,10 +181,12 @@ portal's profile pages, 43 and 31, match eci_results' and decide the pair
 
 `make audit` checks the join by a second route that shares no code with it. It
 reads the saved pages again with a different HTML parser and eci_results with
-Python's csv module, then requires three things of every row: the photo,
-name and votes match a box on the page; the key exists once in eci_results with
-the same name and votes; and the candidate a page marks as the winner is
-Position 1. All 36,135 rows joined from results pages pass. The audit caught
+Python's csv module. Every candidate box on a page must appear exactly once in
+the join, with the same photo, name and votes. Its key must exist once in
+eci_results, in the state, seat and month the page is from, with the same name
+and final votes, and the candidate a page marks as the winner must be
+Position 1. All 36,135 rows joined from results pages pass; Surat, which has no
+eci_results row, is checked against its page only. The audit caught
 two errors in an earlier version of the match, both since fixed: tied
 candidates on Hindi pages paired at random, and the two Sathish namesakes
 crossed.
@@ -192,7 +194,9 @@ crossed.
 For the 3,654 rows from the affidavit portal, which have no votes, the audit
 reads the saved portal pages again with lxml and requires that each photo sit
 on its page with the same name and with the row's party on one of that photo's
-cards; that the key exist once in eci_results with the same name; and that in
+cards; that the key pass the same checks; that an independent join to an
+independent and the two Kanhaiyalals' ages agree, which catch a swap of
+namesakes; and that in
 every seat the number of distinct photos equal both the seat's eci_results
 candidates and the portal's count of contesting candidates. All 3,654 pass,
 and none is joined to a name other than the closest in its seat.
@@ -207,8 +211,8 @@ Seven people ran in two seats and have one photo for both: for two, ECI serves
 one file to both seats' pages; for five, it serves the same image under two
 file names. Vijay Singh Yadav ran in Madhya Pradesh's seats 220 and 222 in
 2023; one seat is joined from a results page and the other from the affidavit
-portal, and the two URLs name the same file, which is stored once. So the 39,788
-candidates have 39,786 files.
+portal, and the two URLs name the same file, which is stored once. Including
+Surat, 39,789 entries share 39,786 files.
 
 ## Rebuild
 

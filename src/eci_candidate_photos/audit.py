@@ -2,11 +2,11 @@
 parse.py or join.py.
 
 1. Pages. Each saved page is read again with lxml (parse.py uses
-   BeautifulSoup), and every joined row's photo URL must sit in a box on its
-   page with the same name and votes.
+   BeautifulSoup). Every candidate box must be joined exactly once, with the
+   same photo URL, name and votes.
 2. eci_results. The pinned file is read again with the csv module, and every
    joined row's six-column key must exist, appear once, and give the same
-   name and votes.
+   name and final votes, in the state, seat and month the page is from.
 3. Winners. The candidate a page marks "won" must be Position 1 in
    eci_results.
 4. Names. For each joined page candidate, every eci_results candidate in the
@@ -22,9 +22,11 @@ parse.py or join.py.
    affidavit archive is read with lxml and tarfile (affidavit.py uses
    BeautifulSoup): each row's photo URL must sit in a card on its saved
    page with the same name, and with the row's party on one of that
-   photo's cards in the seat; the six-column key must pass check 2; and in
-   every seat the number of distinct photos joined must equal both the
-   seat's eci_results candidates and the portal's own "Contesting" count.
+   photo's cards in the seat; an independent must join to an independent,
+   which separates namesakes, and ages must agree where recorded; the
+   six-column key must pass check 2; and in every seat the number of
+   distinct photos joined must equal both the seat's eci_results candidates
+   and the portal's own "Contesting" count.
 
 Checks 1, 2, 3 and 5 stop the run if any row fails.
 
@@ -38,12 +40,13 @@ import tarfile
 import unicodedata
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
+from pathlib import Path
 
 import pandas as pd
 from indic_transliteration import sanscript
 from lxml import html as lxml_html
 
-from eci_candidate_photos.common import BUILD, check, election, read_pages
+from eci_candidate_photos.common import BUILD, check, election, read_pages, source
 from eci_candidate_photos.join import JOIN
 
 KEY = ["State_Name", "Year", "month", "Poll_No", "Constituency_No", "Position"]
@@ -55,6 +58,10 @@ def page_boxes(text):
     boxes = {}
     for box in tree.xpath("//div[contains(@class, 'cand-box')]"):
         src = box.xpath(".//figure//img/@src")[0]
+        if src.endswith("nota.jpg"):
+            continue
+        if src in boxes:
+            raise ValueError("duplicate photo URL on a single page")
         divs = [
             " ".join(d.text_content().split())
             for d in box.xpath(".//div[contains(@class, 'status')]/div")
@@ -62,9 +69,9 @@ def page_boxes(text):
         votes = next((int(t.split()[0]) for t in divs if t[:1].isdigit()), None)
         result = next(
             (
-                t
+                t.lower()
                 for t in divs
-                if t in ("won", "lost", "leading", "trailing", "विजयी", "हारा")
+                if t.lower() in ("won", "lost", "leading", "trailing", "विजयी", "हारा")
             ),
             None,
         )
@@ -101,6 +108,15 @@ def affidavit_cards(item):
     return cards, contesting
 
 
+def portal_ages(name):
+    """{photo URL: age} for the namesakes that party cannot separate."""
+    path = Path(f"data/raw/affidavit/{name}_ages.csv")
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8") as file:
+        return {row["photo_url"]: float(row["age"]) for row in csv.DictReader(file)}
+
+
 def letters(text):
     """Lowercase Latin letters and spaces; Devanagari transliterated first."""
     text = str(text)
@@ -123,40 +139,94 @@ def eci_rows(item):
             key = tuple(
                 str(int(float(row[k]))) if k != "State_Name" else row[k] for k in KEY
             )
+            if key in rows:
+                raise ValueError(f"duplicate eci_results key: {key}")
             rows[key] = row
     return rows
 
 
+def page_seat(page, states):
+    """The file names encode the ECI state code and constituency number."""
+    code = page.removeprefix("candidateswise-").removesuffix(".htm")
+    if page.endswith(".html"):  # affidavit pages: S12_011_p01.html
+        code = page[:3] + page[4:7]
+    state = states[code[:3]].removeprefix("NCT OF ").replace(" and ", " & ")
+    return state.replace(" ", "_"), int(code[3:])
+
+
+def check_result(r, eci, selection, states, seen):
+    """(key, eci_results row or None, [failed checks]) for one joined row."""
+    failed = []
+    key = tuple(str(getattr(r, k)) for k in KEY)
+    if (
+        page_seat(r.page, states) != (r.State_Name, r.Constituency_No)
+        or r.Year != selection["Year"]
+        or r.month != selection["month"]
+        or r.Poll_No != 0
+    ):
+        failed.append("contest differs")
+    if key in seen:
+        failed.append("key appears twice")
+    seen.add(key)
+    row = eci.get(key)
+    if (
+        row is None
+        or row["Party"] == "NOTA"
+        or row["Candidate"] != r.eci_results_candidate
+    ):
+        return key, None, failed + ["eci_results row differs"]
+    final = float(row["Votes"]) if row["Votes"] else None
+    copied = None if pd.isna(r.eci_results_votes) else r.eci_results_votes
+    if final != copied:
+        failed.append("eci_results votes differ")
+    return key, row, failed
+
+
 def main():
-    join = pd.read_csv(JOIN, low_memory=False)
+    join = pd.read_csv(JOIN, low_memory=False, dtype=dict.fromkeys(KEY[1:], "Int64"))
+    if set(join["election"]) != set(source()["elections"]):
+        raise ValueError("join and source list different elections")
+    with open("data/state_codes.csv", encoding="utf-8") as file:
+        states = {row["code"]: row["state"] for row in csv.DictReader(file)}
     failures, flagged = [], []
     for name, rows in join.groupby("election"):
         item = election(name)
         pages = read_pages(name)
         eci = eci_rows(item)
         boxes = {page: page_boxes(text) for page, text in pages.items()}
-        keyed = rows[rows["Position"].notna()]
-        from_portal = keyed["join_basis"] == "name and party (affidavit)"
-        affidavit_rows, keyed = keyed[from_portal], keyed[~from_portal]
-        keys = [
-            (r.State_Name, *(str(int(getattr(r, k))) for k in KEY[1:]))
-            for r in keyed.itertuples()
-        ]
-        dup = [k for k, n in Counter(keys).items() if n > 1]
-        failures += [(name, "key appears twice", str(k)) for k in dup]
+        from_portal = rows["join_basis"] == "name and party (affidavit)"
+        affidavit_rows, page_rows = rows[from_portal], rows[~from_portal]
+        expected = Counter((p, url) for p in boxes for url in boxes[p])
+        if Counter(zip(page_rows["page"], page_rows["photo_url"])) != expected:
+            failures.append((name, "page candidates missing or repeated", ""))
+        selection = item["eci_results"]["select"]
+        exempt = {
+            (entry["page"], entry["candidate"])
+            for entry in item.get("not_in_eci_results", [])
+        }
         by_seat = defaultdict(list)
         for key, row in eci.items():
             by_seat[key[:5]].append(row)
-        for r, key in zip(keyed.itertuples(), keys):
-            box = boxes[r.page].get(r.photo_url)
-            votes = None if pd.isna(r.votes) else int(r.votes)
+        seen = set()
+        for r in page_rows.itertuples():
+            box = boxes.get(r.page, {}).get(r.photo_url)
+            votes = None if pd.isna(r.votes) else r.votes
             # Whitespace inside a name ("YENUMULA  KESAVA REDDY") is not compared.
             same_name = box and box[0] == " ".join(str(r.candidate).split())
             if not same_name or box[1] != votes:
                 failures.append((name, "page box differs", f"{r.page} {r.candidate}"))
-            row = eci.get(key)
-            if row is None or row["Candidate"] != r.eci_results_candidate:
-                failures.append((name, "eci_results row differs", str(key)))
+            fields = [getattr(r, k) for k in KEY]
+            if any(pd.isna(fields)):
+                if (
+                    not all(pd.isna(fields))
+                    or r.join_basis != "not_in_eci_results"
+                    or (r.page, r.candidate) not in exempt
+                ):
+                    failures.append((name, "missing key", r.page))
+                continue
+            key, row, failed = check_result(r, eci, selection, states, seen)
+            failures += [(name, check_name, str(key)) for check_name in failed]
+            if row is None:
                 continue
             if box and box[2] and key[5] != "1":
                 failures.append((name, "page winner not Position 1", str(key)))
@@ -186,6 +256,7 @@ def main():
                 )
         if len(affidavit_rows):
             cards, contesting = affidavit_cards(item)
+            ages = portal_ages(name)
             seat_cards = defaultdict(list)
             for file, rows_ in cards.items():
                 seat_cards[(file[:3], int(file[4:7]))] += rows_
@@ -202,11 +273,17 @@ def main():
                     failures.append(
                         (name, "affidavit party differs", f"{r.page} {r.candidate}")
                     )
-                key = (r.State_Name, *(str(int(getattr(r, k))) for k in KEY[1:]))
-                row = eci.get(key)
-                if row is None or row["Candidate"] != r.eci_results_candidate:
-                    failures.append((name, "eci_results row differs", str(key)))
+                if any(pd.isna([getattr(r, k) for k in KEY])):
+                    failures.append((name, "missing key", r.page))
                     continue
+                key, row, failed = check_result(r, eci, selection, states, seen)
+                failures += [(name, check_name, str(key)) for check_name in failed]
+                if row is None:
+                    continue
+                if (r.party == "Independent") != (row["Party"] == "IND"):
+                    failures.append((name, "independent status differs", str(key)))
+                if r.photo_url in ages and float(row["Age"]) != ages[r.photo_url]:
+                    failures.append((name, "age differs", str(key)))
                 seat_rows = [c for c in by_seat[key[:5]] if c["Party"] != "NOTA"]
                 scores = {
                     c["Candidate"]: closeness(r.candidate, c["Candidate"])
@@ -238,18 +315,15 @@ def main():
                 .groupby("seat")["photo_url"]
                 .nunique()
             )
-            select = item["eci_results"]["select"]
-            when = (str(select["Year"]), str(select["month"]))
-            states = defaultdict(int)
+            when = (str(selection["Year"]), str(selection["month"]))
+            in_seat = defaultdict(int)
             for key, row in eci.items():
                 if key[1:3] == when and key[3] == "0" and row["Party"] != "NOTA":
-                    states[(row["State_Name"], int(key[4]))] += 1
-            codes = {
-                r["code"]: r["state"].replace(" ", "_")
-                for r in csv.DictReader(open("data/state_codes.csv"))
-            }
+                    in_seat[(row["State_Name"], int(key[4]))] += 1
             for seat, n in photos.items():
-                in_results = states[(codes[seat[0]], seat[1])]
+                in_results = in_seat[
+                    page_seat(f"{seat[0]}_{seat[1]:03d}_.html", states)
+                ]
                 if not n == in_results == contesting.get(seat):
                     failures.append(
                         (
