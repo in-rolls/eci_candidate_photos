@@ -14,7 +14,19 @@ number) in two passes:
 `join_basis` records the pass. Pairs whose two names share no word are counted
 as a check; on Hindi pages the check does not apply.
 
-A seat with no archived page has no photos; data/coverage.csv counts seats and
+Seats with no archived page are filled, where data/source.json names an
+`affidavit` source, from ECI's affidavit portal (affidavit.py), which lists
+each nomination with name, party, status and photo but no votes. There the
+pairing is by name and party alone (`join_basis` "name and party
+(affidavit)"): accepted nominations, one per photo, against the seat's
+eci_results candidates, minimizing (1 - name similarity) plus half a point
+for a party that disagrees. Party names are mapped to eci_results' short
+forms from the same election's page-joined rows. Every eci_results candidate
+in such a seat must be matched; nominations left over are expected, because
+the portal keeps a nomination "Accepted" after it is withdrawn, and are
+written to data/build/ with a count.
+
+A seat with neither has no photos; data/coverage.csv counts seats and
 candidates with and without a page, by election and state. The build stops if
 any candidate is left unmatched in a seat that has a page, or if a page has no
 seat in eci_results and data/source.json gives no reason.
@@ -37,6 +49,7 @@ from indic_transliteration import sanscript
 from rapidfuzz import fuzz
 from scipy.optimize import linear_sum_assignment
 
+from eci_candidate_photos import affidavit
 from eci_candidate_photos.common import BUILD, PHOTOS, check, election
 
 JOIN = Path("data/eci_results_join.csv")
@@ -193,7 +206,152 @@ def match(page, results):
     )
 
 
-def coverage(name, page, results, joined):
+def party_map(joined):
+    """{party as the page prints it: eci_results' short form}, the most
+    common pairing among rows joined on votes."""
+    pairs = joined.groupby(["party", "eci_results_party"]).size().reset_index(name="n")
+    pairs = pairs.sort_values("n", ascending=False).drop_duplicates("party")
+    return {
+        "Independent": "IND",
+        **dict(zip(pairs["party"], pairs["eci_results_party"])),
+    }
+
+
+def party_gap(party, result_party, parties):
+    """0 if the two agree, 1 if they disagree, 0 if unknown. An independent
+    on one side only is always a disagreement."""
+    independent = party == "Independent"
+    if independent or result_party == "IND":
+        return float(independent != (result_party == "IND"))
+    short = parties.get(party)
+    return 0.0 if short is None else float(short != result_party)
+
+
+def affidavit_nominations(name):
+    """Accepted nominations with a candidate photo, one row per seat and
+    photo. A candidate who filed several sets of papers is listed once per
+    set, with the same photo, sometimes once for a party and once as an
+    independent; `parties` keeps every party named. `age` comes from
+    data/raw/affidavit/<election>_ages.csv, read off the portal's profile
+    page, for namesakes that name and party cannot tell apart."""
+    codes = pd.read_csv(Path("data/state_codes.csv"))
+    states = dict(zip(codes["code"], codes["state"]))
+    cards = affidavit.table(name)
+    cards = cards[
+        (cards["status"] == "Accepted")
+        & cards["photo_url"].fillna("").str.contains("/candprofile/")
+    ]
+    key = ["state_code", "constituency_no", "photo_url"]
+    parties = cards.groupby(key)["party"].agg(lambda p: tuple(dict.fromkeys(p)))
+    cards = cards.drop_duplicates(key).drop(columns="party")
+    cards = cards.merge(parties.rename("parties").reset_index(), on=key)
+    ages = affidavit.RAW / f"{name}_ages.csv"
+    ages = pd.read_csv(ages)[["photo_url", "age"]] if ages.exists() else None
+    cards = (
+        cards.merge(ages, on="photo_url", how="left")
+        if ages is not None
+        else cards.assign(age=pd.NA)
+    )
+    cards = cards.assign(
+        state_eci=cards["state_code"].map(states),
+        state_key=lambda d: d["state_eci"].map(state_key),
+    )
+    return cards.reset_index(drop=True)
+
+
+def match_affidavit(cards, results, parties):
+    """Cards with their eci_results row, by name and party within the seat;
+    also each pair's margin over the card's next-best candidate."""
+    pairs = []
+    by_seat = cards.groupby(SEAT)
+    for seat, group in results.groupby(SEAT):
+        if seat not in by_seat.groups:
+            continue
+        mine = by_seat.get_group(seat)
+        sims = [
+            [
+                name_similarity(c.candidate, r.eci_results_candidate)
+                for r in group.itertuples()
+            ]
+            for c in mine.itertuples()
+        ]
+        cost = [
+            [
+                1
+                - sims[i][k]
+                + 0.5
+                * min(party_gap(p, r.eci_results_party, parties) for p in c.parties)
+                + (0.5 * (c.age != r.Age) if pd.notna(c.age) else 0)
+                for k, r in enumerate(group.itertuples())
+            ]
+            for i, c in enumerate(mine.itertuples())
+        ]
+        rows, cols = linear_sum_assignment(cost)
+        for i, k in zip(rows, cols):
+            others = [cost[i][j] for j in range(len(group)) if j != k]
+            pairs.append(
+                {
+                    "card": mine.index[i],
+                    "row": group.iloc[k]["row"],
+                    "name_similarity": sims[i][k],
+                    "margin": (min(others) - cost[i][k]) if others else 1.0,
+                }
+            )
+    pairs = pd.DataFrame(pairs)
+    out = (
+        cards.drop(columns=SEAT)
+        .join(pairs.set_index("card"), how="inner")
+        .merge(results, on="row")
+    )
+    # The party the card is shown with: the one that agrees with eci_results.
+    out["party"] = [
+        min(p, key=lambda x: party_gap(x, r, parties))
+        for p, r in zip(out["parties"], out["eci_results_party"])
+    ]
+    return out
+
+
+def affidavit_rows(name, page, results, joined):
+    """(rows for the join file, eci_results rows left unmatched, cards left
+    over) for the seats that have no archived page."""
+    paged = results.set_index(SEAT).index.isin(page.set_index(SEAT).index)
+    gap = results[~paged]
+    cards = affidavit_nominations(name)
+    matched = match_affidavit(cards, gap, party_map(joined))
+    out = matched.rename(columns={"page": "page"}).assign(
+        election=name,
+        language="en",
+        votes=float("nan"),
+        vote_gap=float("nan"),
+        join_basis="name and party (affidavit)",
+        name_overlap=lambda d: [
+            bool(words(a) & words(b))
+            for a, b in zip(d["candidate"], d["eci_results_candidate"])
+        ],
+        photo_path=lambda d: [
+            f"{PHOTOS}/{name}/{u.rsplit('/', 1)[1]}" for u in d["photo_url"]
+        ],
+    )
+    left_results = gap[~gap["row"].isin(matched["row"])]
+    left_cards = cards[~cards.index.isin(matched.index)]
+    BUILD.mkdir(parents=True, exist_ok=True)
+    left_cards.to_csv(BUILD / f"affidavit_leftover_{name}.csv", index=False)
+    matched[matched["margin"] < 0.25].sort_values("margin")[
+        [
+            "state_eci",
+            "constituency_no",
+            "candidate",
+            "party",
+            "eci_results_candidate",
+            "eci_results_party",
+            "name_similarity",
+            "margin",
+        ]
+    ].to_csv(BUILD / f"affidavit_close_calls_{name}.csv", index=False)
+    return out, left_results, left_cards
+
+
+def coverage(name, page, results, joined, from_affidavit=None):
     seats = results.groupby("State_Name").agg(
         seats=("constituency_no", "nunique"), candidates=("row", "size")
     )
@@ -201,16 +359,27 @@ def coverage(name, page, results, joined):
     seats["seats_with_page"] = with_page.groupby("State_Name")[
         "constituency_no"
     ].nunique()
+    seats["seats_from_affidavit"] = (
+        from_affidavit.groupby("State_Name")["Constituency_No"].nunique()
+        if from_affidavit is not None and len(from_affidavit)
+        else 0
+    )
+    if from_affidavit is not None and len(from_affidavit):
+        joined = pd.concat([joined, from_affidavit])
     seats["candidates_joined"] = joined.groupby("State_Name").size()
     table = seats.fillna(0).astype(int).reset_index().assign(election=name)
     previous = pd.read_csv(COVERAGE) if COVERAGE.exists() else pd.DataFrame()
     previous = previous[previous.get("election") != name] if len(previous) else previous
-    pd.concat([previous, table])[
+    previous = previous.assign(
+        seats_from_affidavit=previous.get("seats_from_affidavit", 0)
+    ).fillna({"seats_from_affidavit": 0})
+    pd.concat([previous, table]).astype({"seats_from_affidavit": int})[
         [
             "election",
             "State_Name",
             "seats",
             "seats_with_page",
+            "seats_from_affidavit",
             "candidates",
             "candidates_joined",
         ]
@@ -244,7 +413,28 @@ def main(name):
     left_page = left_page[~left_page["page"].isin(known)]
     paged = results.set_index(SEAT).index.isin(page.set_index(SEAT).index)
     left_results = results[paged & ~results["row"].isin(joined["row"])]
-    out = pd.concat([joined, excused], ignore_index=True)[COLUMNS]
+    from_affidavit, left_aff = None, pd.DataFrame()
+    if "affidavit" in item:
+        from_affidavit, left_aff, leftover = affidavit_rows(name, page, results, joined)
+        print(
+            f"{name}: {len(from_affidavit)} joined from the affidavit portal in "
+            f"{from_affidavit.groupby(['State_Name', 'Constituency_No']).ngroups}"
+            " seats, "
+            f"{len(leftover)} accepted nominations left over, "
+            f"{(from_affidavit['margin'] < 0.25).sum()} close calls"
+        )
+        left_results = pd.concat([left_results, left_aff])
+        expect = item["affidavit"]["expect"]
+        seats = from_affidavit.groupby(["State_Name", "Constituency_No"]).ngroups
+        if (seats, len(from_affidavit)) != (expect["seats"], expect["candidates"]):
+            raise SystemExit(
+                f"affidavit: {seats} seats, {len(from_affidavit)} candidates; "
+                f"data/source.json expects {expect['seats']} and {expect['candidates']}"
+            )
+    out = pd.concat(
+        [joined, excused] + ([from_affidavit] if from_affidavit is not None else []),
+        ignore_index=True,
+    )[COLUMNS]
     for col in ["Year", "month", "Poll_No", "Constituency_No", "Position"]:
         out[col] = out[col].astype("Int64")
     previous = (
@@ -254,10 +444,15 @@ def main(name):
     )
     previous = previous.reindex(columns=COLUMNS)
     previous = previous[previous["election"] != name]
-    pd.concat([previous, out]).sort_values(
-        ["election", "page", "order_on_page"]
-    ).to_csv(JOIN, index=False)
-    table = coverage(name, page, results, joined)
+    # Rows from the affidavit portal follow the election's page rows.
+    pd.concat([previous, out]).assign(
+        _portal=lambda d: d["join_basis"].eq("name and party (affidavit)")
+    ).sort_values(["election", "_portal", "page", "order_on_page"]).drop(
+        columns="_portal"
+    ).to_csv(
+        JOIN, index=False
+    )
+    table = coverage(name, page, results, joined, from_affidavit)
     basis = joined["join_basis"].value_counts().to_dict()
     seats = f"{table['seats_with_page'].sum()} of {table['seats'].sum()}"
     print(
