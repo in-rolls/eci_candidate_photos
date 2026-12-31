@@ -25,8 +25,11 @@ printed it next to their name on the ballot.
 A fixed copy is on Zenodo,
 [doi:10.5281/zenodo.24395870](https://doi.org/10.5281/zenodo.24395870), with
 the photos in one zip per election. That DOI always resolves to the latest
-version; version v2026.11 (commit 3f9ddb2) is
-[doi:10.5281/zenodo.24395871](https://doi.org/10.5281/zenodo.24395871).
+version. Version v2026.12, with a photo for every candidate, is
+[doi:10.5281/zenodo.25818543](https://doi.org/10.5281/zenodo.25818543).
+Version v2026.11 (commit 3f9ddb2),
+[doi:10.5281/zenodo.24395871](https://doi.org/10.5281/zenodo.24395871), lacks
+the 3,654 November 2023 photos from the affidavit portal and Karanpur's 12.
 
 ## Coverage
 
@@ -52,29 +55,47 @@ under the same paths from suvidhaac.eci.gov.in, and they come from there.
 
 ## Use with eci_results
 
-eci_results identifies a candidate by six columns: `State_Name`, `Year`,
-`month`, `Poll_No`, `Constituency_No` and `Position`. The join file carries all
-six, so a merge on them attaches a photo to each candidate. The name alone will
+Six columns identify a candidate within one eci_results file: `State_Name`,
+`Year`, `month`, `Poll_No`, `Constituency_No` and `Position`. The join file
+carries all six. Select the election before merging: Andhra Pradesh, Arunachal
+Pradesh, Odisha and Sikkim elected both their assemblies and their Lok Sabha
+members in June 2024, and 396 keys occur in both contests. The name alone will
 not do: 16 pairs of candidates in 15 Lok Sabha seats share a name.
 
 ```python
 import pandas as pd
 
-url = "https://raw.githubusercontent.com/in-rolls/eci_results/main/data/release/"
-results = pd.read_csv(url + "GE_2024.csv.gz", low_memory=False)
-photos = pd.read_csv("data/eci_results_join.csv", low_memory=False)
-
+# The eci_results commit pinned in data/source.json
+url = (
+    "https://raw.githubusercontent.com/in-rolls/eci_results/"
+    "d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/"
+)
 key = ["State_Name", "Year", "month", "Poll_No", "Constituency_No", "Position"]
-results = results.merge(photos[key + ["photo_path"]], on=key, how="left")
+photos = pd.read_csv("data/eci_results_join.csv", low_memory=False)
+photos = photos.dropna(subset=key)
+national = photos.election == "2024_lok_sabha"
 
-results[results.Candidate == "CHANDESHWAR PRASAD"][["Party", "Votes", "photo_path"]]
+
+def attach(file, selected):
+    results = pd.read_csv(url + file, low_memory=False)
+    return results.merge(
+        selected[key + ["photo_path"]], on=key, how="left", validate="one_to_one"
+    )
+
+
+lok_sabha = attach("GE_2024.csv.gz", photos[national])
+assemblies = attach("AE_2023_2026.csv.gz", photos[~national])
+
+same_name = lok_sabha.Candidate == "CHANDESHWAR PRASAD"
+lok_sabha[same_name][["Party", "Votes", "photo_path"]]
 # JD(U)  300444  photos/2024_lok_sabha/CHAND-2024-11849.jpg
 # IND      5378  photos/2024_lok_sabha/CHAND-2024-12793.jpg
 ```
 
-The assemblies work the same way with `AE_2023_2026.csv.gz`. NOTA rows get no
-photo. The join file also lists Mukeshkumar Dalal, elected unopposed in Surat
-in 2024; eci_results leaves that seat out, so his key columns are empty.
+NOTA rows get no photo. The current eci_results file dates Karanpur's poll to
+December 2023, so its 12 candidates match only the pinned file. The join file
+also lists Mukeshkumar Dalal, elected unopposed in Surat in 2024; eci_results
+leaves that seat out, so his key columns are empty.
 
 ## How the photos were collected
 
@@ -150,8 +171,9 @@ votes; an independent on one side only always disagrees. `join_basis` is
 candidate in the 306 seats is matched. Every pair's names agree once
 punctuation and case are set aside. Party separates three pairs of namesakes in
 Madhya Pradesh, each a party candidate and an independent: Neeraj Sharma in
-Surkhi, Prahlad Lodhi in Pawai and Mahesh Parmar in Tarana. In Nokha,
-Rajasthan, two independents are both named Kanhaiyalal; their ages on the
+Surkhi, Prahlad Lodhi in Pawai and Mahesh Parmar in Tarana. It also separates
+Harisingh Rawat (BJP) and Hari Singh Rawat (independent) in Bhim, Rajasthan.
+In Nokha, Rajasthan, two independents are both named Kanhaiyalal; their ages on the
 portal's profile pages, 43 and 31, match eci_results' and decide the pair
 ([`data/raw/affidavit/2023_12_assemblies_ages.csv`](data/raw/affidavit/2023_12_assemblies_ages.csv)).
 
