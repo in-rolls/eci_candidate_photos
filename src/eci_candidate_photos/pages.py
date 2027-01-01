@@ -75,7 +75,7 @@ def usable(response):
 
 
 def main(name):
-    folder = election(name)["folder"]
+    item = election(name)
     out = BUILD / "pages" / name
     out.mkdir(parents=True, exist_ok=True)
     if page_archive(name).exists():
@@ -84,7 +84,10 @@ def main(name):
     log_path = RAW_PAGES / f"{name}.csv"
     log = pd.read_csv(log_path) if log_path.exists() else pd.DataFrame()
     done = set(log["page"]) if len(log) else set()
-    found = snapshots(folder)
+    found = snapshots(item["folder"])
+    # States that count on the same day share one ECI folder.
+    if "state_code" in item:
+        found = found[found["page"].str.extract(PAGE)[0] == item["state_code"]]
     print(
         f"{name}: {found['page'].nunique()} archived candidate pages, "
         f"{len(done)} already saved"

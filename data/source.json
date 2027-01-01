@@ -1,5 +1,205 @@
 {
   "elections": {
+    "2023_chhattisgarh": {
+      "folder": "AcResultGenDecNew2023",
+      "state_code": "S26",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2023,
+          "month": 12,
+          "State_Name": "Chhattisgarh"
+        }
+      },
+      "affidavit": {
+        "portal": "https://affidavit.eci.gov.in",
+        "election": "22-AC-GENERAL-3-43",
+        "archive": {
+          "path": "data/raw/affidavit/2023_chhattisgarh.tar.gz",
+          "sha256": "a5510eb196830d150da38e2b185304fb92a8ff5e8bf3c81f14157dde67f1b558"
+        },
+        "expect": {
+          "seats": 74,
+          "candidates": 970
+        }
+      }
+    },
+    "2023_madhya_pradesh": {
+      "folder": "AcResultGenDecNew2023",
+      "state_code": "S12",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2023,
+          "month": 12,
+          "State_Name": "Madhya_Pradesh"
+        }
+      },
+      "affidavit": {
+        "portal": "https://affidavit.eci.gov.in",
+        "election": "22-AC-GENERAL-3-43",
+        "archive": {
+          "path": "data/raw/affidavit/2023_madhya_pradesh.tar.gz",
+          "sha256": "5d2479c3c786f67486b31cce4c386db2b2536a7d03a3951bafc71892f2c34394"
+        },
+        "expect": {
+          "seats": 28,
+          "candidates": 314
+        }
+      }
+    },
+    "2023_mizoram": {
+      "folder": "AcResultGenDecNew2023",
+      "state_code": "S16",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2023,
+          "month": 12,
+          "State_Name": "Mizoram"
+        }
+      },
+      "affidavit": {
+        "portal": "https://affidavit.eci.gov.in",
+        "election": "22-AC-GENERAL-3-43",
+        "archive": {
+          "path": "data/raw/affidavit/2023_mizoram.tar.gz",
+          "sha256": "c3fa1f539bae38e184c2721a2603bfa1a0dd86c44ec39695335ca8e003b5f8bb"
+        },
+        "expect": {
+          "seats": 38,
+          "candidates": 166
+        }
+      }
+    },
+    "2023_rajasthan": {
+      "folder": "AcResultGenDecNew2023",
+      "state_code": "S20",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2023,
+          "month": 12,
+          "State_Name": "Rajasthan"
+        }
+      },
+      "affidavit": {
+        "portal": "https://affidavit.eci.gov.in",
+        "election": "22-AC-GENERAL-3-43",
+        "archive": {
+          "path": "data/raw/affidavit/2023_rajasthan.tar.gz",
+          "sha256": "b613bb93664af3af6585b028449fcb08af0bfe75a534d97d4855b4e8634eae8b"
+        },
+        "expect": {
+          "seats": 98,
+          "candidates": 884
+        }
+      }
+    },
+    "2023_telangana": {
+      "folder": "AcResultGenDecNew2023",
+      "state_code": "S29",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2023,
+          "month": 12,
+          "State_Name": "Telangana"
+        }
+      },
+      "affidavit": {
+        "portal": "https://affidavit.eci.gov.in",
+        "election": "22-AC-GENERAL-3-43",
+        "archive": {
+          "path": "data/raw/affidavit/2023_telangana.tar.gz",
+          "sha256": "95e9c84b6e433e30e153b41f3803a13e1bc94f5296473ff7219d81c64d56634d"
+        },
+        "expect": {
+          "seats": 68,
+          "candidates": 1320
+        }
+      }
+    },
+    "2024_andhra_pradesh": {
+      "folder": "AcResultGenJune2024",
+      "state_code": "S01",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2024,
+          "month": 6,
+          "State_Name": "Andhra_Pradesh"
+        }
+      }
+    },
+    "2024_arunachal_pradesh": {
+      "folder": "AcResultGen2ndJune2024",
+      "state_code": "S02",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2024,
+          "month": 6,
+          "State_Name": "Arunachal_Pradesh"
+        }
+      }
+    },
+    "2024_haryana": {
+      "folder": "AcResultGenOct2024",
+      "state_code": "S07",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2024,
+          "month": 10,
+          "State_Name": "Haryana"
+        }
+      }
+    },
+    "2024_jammu_kashmir": {
+      "folder": "AcResultGenOct2024",
+      "state_code": "U08",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2024,
+          "month": 10,
+          "State_Name": "Jammu_&_Kashmir"
+        }
+      }
+    },
+    "2024_jharkhand": {
+      "folder": "ResultAcGenNov2024",
+      "state_code": "S27",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2024,
+          "month": 11,
+          "State_Name": "Jharkhand"
+        }
+      }
+    },
     "2024_lok_sabha": {
       "folder": "PcResultGenJune2024",
       "eci_results": {
@@ -19,131 +219,157 @@
         }
       ]
     },
-    "2023_12_assemblies": {
-      "folder": "AcResultGenDecNew2023",
-      "eci_results": {
-        "path": "data/reference/AE_2023_2026.csv.gz",
-        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
-        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
-        "select": {
-          "Year": 2023,
-          "month": 12
-        }
-      },
-      "affidavit": {
-        "portal": "https://affidavit.eci.gov.in",
-        "election": "22-AC-GENERAL-3-43",
-        "archive": {
-          "path": "data/raw/affidavit/2023_12_assemblies.tar.gz",
-          "sha256": "19d3257ac6a60a65aa99f35946ea15a5914484b5d80f374a1d727def1ad9817e"
-        },
-        "expect": {
-          "seats": 306,
-          "candidates": 3654
-        }
-      }
-    },
-    "2024_01_karanpur": {
-      "folder": "AcResultByeJan2024",
-      "eci_results": {
-        "path": "data/reference/AE_2023_2026.csv.gz",
-        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
-        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
-        "select": {
-          "Year": 2024,
-          "month": 1
-        }
-      }
-    },
-    "2024_06_andhra_odisha": {
-      "folder": "AcResultGenJune2024",
-      "eci_results": {
-        "path": "data/reference/AE_2023_2026.csv.gz",
-        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
-        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
-        "select": {
-          "Year": 2024,
-          "month": 6,
-          "State_Name": [
-            "Andhra_Pradesh",
-            "Odisha"
-          ]
-        }
-      }
-    },
-    "2024_06_arunachal_sikkim": {
-      "folder": "AcResultGen2ndJune2024",
-      "eci_results": {
-        "path": "data/reference/AE_2023_2026.csv.gz",
-        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
-        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
-        "select": {
-          "Year": 2024,
-          "month": 6,
-          "State_Name": [
-            "Arunachal_Pradesh",
-            "Sikkim"
-          ]
-        }
-      }
-    },
-    "2024_10_haryana_jk": {
-      "folder": "AcResultGenOct2024",
-      "eci_results": {
-        "path": "data/reference/AE_2023_2026.csv.gz",
-        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
-        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
-        "select": {
-          "Year": 2024,
-          "month": 10
-        }
-      }
-    },
-    "2024_11_maharashtra_jharkhand": {
+    "2024_maharashtra": {
       "folder": "ResultAcGenNov2024",
+      "state_code": "S13",
       "eci_results": {
         "path": "data/reference/AE_2023_2026.csv.gz",
         "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
         "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
         "select": {
           "Year": 2024,
-          "month": 11
+          "month": 11,
+          "State_Name": "Maharashtra"
         }
       }
     },
-    "2025_02_delhi": {
-      "folder": "ResultAcGenFeb2025",
+    "2024_odisha": {
+      "folder": "AcResultGenJune2024",
+      "state_code": "S18",
       "eci_results": {
         "path": "data/reference/AE_2023_2026.csv.gz",
         "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
         "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
         "select": {
-          "Year": 2025,
-          "month": 2
+          "Year": 2024,
+          "month": 6,
+          "State_Name": "Odisha"
         }
       }
     },
-    "2025_11_bihar": {
+    "2024_rajasthan_karanpur": {
+      "folder": "AcResultByeJan2024",
+      "state_code": "S20",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2024,
+          "month": 1,
+          "State_Name": "Rajasthan"
+        }
+      }
+    },
+    "2024_sikkim": {
+      "folder": "AcResultGen2ndJune2024",
+      "state_code": "S21",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2024,
+          "month": 6,
+          "State_Name": "Sikkim"
+        }
+      }
+    },
+    "2025_bihar": {
       "folder": "ResultAcGenNov2025",
+      "state_code": "S04",
       "eci_results": {
         "path": "data/reference/AE_2023_2026.csv.gz",
         "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
         "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
         "select": {
           "Year": 2025,
-          "month": 11
+          "month": 11,
+          "State_Name": "Bihar"
         }
       }
     },
-    "2026_05_assemblies": {
+    "2025_delhi": {
+      "folder": "ResultAcGenFeb2025",
+      "state_code": "U05",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2025,
+          "month": 2,
+          "State_Name": "Delhi"
+        }
+      }
+    },
+    "2026_assam": {
       "folder": "ResultAcGenMay2026",
+      "state_code": "S03",
       "eci_results": {
         "path": "data/reference/AE_2023_2026.csv.gz",
         "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
         "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
         "select": {
           "Year": 2026,
-          "month": 5
+          "month": 5,
+          "State_Name": "Assam"
+        }
+      }
+    },
+    "2026_kerala": {
+      "folder": "ResultAcGenMay2026",
+      "state_code": "S11",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2026,
+          "month": 5,
+          "State_Name": "Kerala"
+        }
+      }
+    },
+    "2026_puducherry": {
+      "folder": "ResultAcGenMay2026",
+      "state_code": "U07",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2026,
+          "month": 5,
+          "State_Name": "Puducherry"
+        }
+      }
+    },
+    "2026_tamil_nadu": {
+      "folder": "ResultAcGenMay2026",
+      "state_code": "S22",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2026,
+          "month": 5,
+          "State_Name": "Tamil_Nadu"
+        }
+      }
+    },
+    "2026_west_bengal": {
+      "folder": "ResultAcGenMay2026",
+      "state_code": "S25",
+      "eci_results": {
+        "path": "data/reference/AE_2023_2026.csv.gz",
+        "url": "https://raw.githubusercontent.com/in-rolls/eci_results/d1f308ad443b079d1d636ba9b85da5774ffe0954/data/release/AE_2023_2026.csv.gz",
+        "sha256": "b4b263869d25c60a749b82b3bdd24e2e4147e089276228779317b880b47d7d7f",
+        "select": {
+          "Year": 2026,
+          "month": 5,
+          "State_Name": "West_Bengal"
         }
       }
     }

@@ -20,13 +20,15 @@ The top three in Wayanad, Kerala, in the 2024 Lok Sabha election:
 
 | What | Where | Size |
 |---|---|---|
-| Table of candidates | [`data/eci_results_join.csv`](data/eci_results_join.csv) | 39,789 rows, one per candidate per seat |
+| Table of candidates | [`data/candidates.csv`](data/candidates.csv) | 39,789 rows, one per candidate per seat |
 | Photos | [`photos/<election>/`](photos/) | 39,786 JPEGs, 2.0 GB |
 | One zip of photos per election | [Zenodo](https://doi.org/10.5281/zenodo.24395870) | same photos |
 
 The Zenodo link always opens the latest version. To cite the version described
 here, v2026.12, use
-[doi:10.5281/zenodo.25818543](https://doi.org/10.5281/zenodo.25818543).
+[doi:10.5281/zenodo.25818543](https://doi.org/10.5281/zenodo.25818543). That version has
+the same photos and rows under older names: the table is `data/eci_results_join.csv`,
+and some folders hold several states (`2026_05_assemblies` is the five counted in May 2026).
 
 The table is enough to pick the photos you want, without cloning the repository:
 
@@ -37,9 +39,9 @@ from urllib.request import urlretrieve
 import pandas as pd
 
 repo = "https://raw.githubusercontent.com/in-rolls/eci_candidate_photos/main/"
-candidates = pd.read_csv(repo + "data/eci_results_join.csv", low_memory=False)
+candidates = pd.read_csv(repo + "data/candidates.csv", low_memory=False)
 
-delhi = candidates[candidates["election"] == "2025_02_delhi"]
+delhi = candidates[candidates["election"] == "2025_delhi"]
 winners = delhi[delhi["Position"] == 1]
 for path in winners["photo_path"].head(5):
     urlretrieve(repo + quote(path), path.split("/")[-1])
@@ -67,22 +69,35 @@ people who ran in two seats have one photo file listed on both rows.
 
 ## What is covered
 
-Every candidate in these elections has a photo.
+Every candidate in these elections has a photo. An election is named for its year and
+state, and its photos are in the folder of the same name.
 
-| `election` | Election | Candidates |
-|---|---|---:|
-| `2023_12_assemblies` | Chhattisgarh, Madhya Pradesh, Mizoram, Rajasthan, Telangana, November 2023 (counted in December) | 8,042 |
-| `2024_01_karanpur` | Karanpur, Rajasthan, postponed to January 2024 | 12 |
-| `2024_lok_sabha` | Lok Sabha, April to June 2024 | 8,360 |
-| `2024_06_andhra_odisha` | Andhra Pradesh, Odisha, June 2024 | 3,672 |
-| `2024_06_arunachal_sikkim` | Arunachal Pradesh, Sikkim, June 2024 | 289 |
-| `2024_10_haryana_jk` | Haryana, Jammu and Kashmir, October 2024 | 1,904 |
-| `2024_11_maharashtra_jharkhand` | Maharashtra, Jharkhand, November 2024 | 5,347 |
-| `2025_02_delhi` | Delhi, February 2025 | 699 |
-| `2025_11_bihar` | Bihar, November 2025 | 2,616 |
-| `2026_05_assemblies` | Assam, Kerala, Puducherry, Tamil Nadu, West Bengal, May 2026 | 8,848 |
+| `election` | State or national | Votes counted | Candidates |
+|---|---|---|---:|
+| `2023_chhattisgarh` | Chhattisgarh | December 2023 | 1,181 |
+| `2023_madhya_pradesh` | Madhya Pradesh | December 2023 | 2,534 |
+| `2023_mizoram` | Mizoram | December 2023 | 174 |
+| `2023_rajasthan` | Rajasthan | December 2023 | 1,863 |
+| `2023_telangana` | Telangana | December 2023 | 2,290 |
+| `2024_andhra_pradesh` | Andhra Pradesh | June 2024 | 2,387 |
+| `2024_arunachal_pradesh` | Arunachal Pradesh | June 2024 | 143 |
+| `2024_haryana` | Haryana | October 2024 | 1,031 |
+| `2024_jammu_kashmir` | Jammu and Kashmir | October 2024 | 873 |
+| `2024_jharkhand` | Jharkhand | November 2024 | 1,211 |
+| `2024_lok_sabha` | Lok Sabha (national) | June 2024 | 8,360 |
+| `2024_maharashtra` | Maharashtra | November 2024 | 4,136 |
+| `2024_odisha` | Odisha | June 2024 | 1,285 |
+| `2024_rajasthan_karanpur` | Rajasthan: Karanpur, the one seat postponed from 2023 | January 2024 | 12 |
+| `2024_sikkim` | Sikkim | June 2024 | 146 |
+| `2025_bihar` | Bihar | November 2025 | 2,616 |
+| `2025_delhi` | Delhi | February 2025 | 699 |
+| `2026_assam` | Assam | May 2026 | 722 |
+| `2026_kerala` | Kerala | May 2026 | 883 |
+| `2026_puducherry` | Puducherry | May 2026 | 294 |
+| `2026_tamil_nadu` | Tamil Nadu | May 2026 | 4,023 |
+| `2026_west_bengal` | West Bengal | May 2026 | 2,926 |
 
-[`data/coverage.csv`](data/coverage.csv) has the counts by state.
+[`data/coverage.csv`](data/coverage.csv) has the counts by state, including the Lok Sabha.
 
 ## Add more fields from eci_results
 
@@ -136,11 +151,11 @@ make photos ELECTION=2024_lok_sabha   # parse, join, then photos; about 2.5 hour
 make audit
 ```
 
-The November 2023 portal pages are committed; to fetch them again, from a
+The November 2023 portal pages are committed; to fetch a state's again, from a
 connection the portal accepts:
 
 ```sh
-make affidavit ELECTION=2023_12_assemblies DIR=portal_pages  # resumable
+make affidavit ELECTION=2023_rajasthan DIR=portal_pages  # resumable
 ```
 
 Elections are named in [`data/source.json`](data/source.json), with the pinned
