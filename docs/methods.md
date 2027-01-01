@@ -11,7 +11,7 @@ each election are stored as one compressed archive under
 [`data/raw/pages/`](../data/raw/pages/), with each page's snapshot time and
 SHA-256 in the CSV beside it.
 
-The photos themselves are still on ECI's server, and 39,780 came from there,
+The photos themselves are still on ECI's server, and 39,779 came from there,
 including Karanpur's 12 from suvidhaac.eci.gov.in.
 Seven that ECI refused at the moment of asking came from the Wayback Machine's
 copy of the same URL. Requests go out one per second.
