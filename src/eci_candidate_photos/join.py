@@ -48,7 +48,7 @@ from scipy.optimize import linear_sum_assignment
 from eci_candidate_photos import affidavit
 from eci_candidate_photos.common import BUILD, PHOTOS, check, election
 
-JOIN = Path("data/eci_results_join.csv")
+JOIN = Path("data/candidates.csv")
 COVERAGE = Path("data/coverage.csv")
 RESULTS_KEY = ["State_Name", "Year", "month", "Poll_No", "Constituency_No", "Position"]
 SEAT = ["state_key", "constituency_no"]

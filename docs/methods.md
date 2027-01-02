@@ -34,7 +34,7 @@ The photos are the files the results website linked to, under the same
 306 seats the list was read for election `22-AC-GENERAL-3-43`, filtered by
 state and seat (`states=S12&constId=11`), and every page was saved. The pages
 are in [`data/raw/affidavit/`](../data/raw/affidavit/), one compressed archive
-with each page's URL, fetch time and SHA-256 in the CSV beside it. Before they
+per state with each page's URL, fetch time and SHA-256 in the CSV beside it. Before they
 were stored, each page's session token and each card's encrypted profile link
 were replaced with `REMOVED`. Profile pages, which give addresses and
 relatives' names, are not kept, and packing stops if a page mentions either.
@@ -76,7 +76,7 @@ so they play no part in the match.
 The affidavit portal gives no votes, so in the 306 seats it fills the pairing
 is by name and party: one minus the name similarity, plus half for a party
 that disagrees. A page's party names are mapped to eci_results' short forms
-("Bharatiya Janata Party" to BJP) from the November 2023 rows already joined on
+("Bharatiya Janata Party" to BJP) from the same state's rows already joined on
 votes; an independent on one side only always disagrees. `join_basis` is
 `name and party (affidavit)` for these 3,654 candidates, and every eci_results
 candidate in the 306 seats is matched. Every pair's names agree once
@@ -86,7 +86,7 @@ Surkhi, Prahlad Lodhi in Pawai and Mahesh Parmar in Tarana. It also separates
 Harisingh Rawat (BJP) and Hari Singh Rawat (independent) in Bhim, Rajasthan.
 In Nokha, Rajasthan, two independents are both named Kanhaiyalal; their ages on the
 portal's profile pages, 43 and 31, match eci_results' and decide the pair
-([`data/raw/affidavit/2023_12_assemblies_ages.csv`](../data/raw/affidavit/2023_12_assemblies_ages.csv)).
+([`data/raw/affidavit/2023_rajasthan_ages.csv`](../data/raw/affidavit/2023_rajasthan_ages.csv)).
 
 ## Audit
 

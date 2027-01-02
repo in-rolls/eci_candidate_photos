@@ -1,4 +1,4 @@
-"""Check data/eci_results_join.csv by a second route that shares no code with
+"""Check data/candidates.csv by a second route that shares no code with
 parse.py or join.py.
 
 1. Pages. Each saved page is read again with lxml (parse.py uses

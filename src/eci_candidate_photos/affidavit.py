@@ -18,8 +18,8 @@ card are replaced with REMOVED: they identify a browser session, not a
 candidate. Profile pages, which carry addresses and relatives' names, are not
 kept, and packing stops if any page mentions either.
 
-    python -m eci_candidate_photos.affidavit fetch 2023_12_assemblies DIR
-    python -m eci_candidate_photos.affidavit pack 2023_12_assemblies DIR
+    python -m eci_candidate_photos.affidavit fetch 2023_rajasthan DIR
+    python -m eci_candidate_photos.affidavit pack 2023_rajasthan DIR
 
 `fetch` asks for one page per request through common.get. The portal refused
 this connection (HTTP 403) after about 250 to 300 requests in a few minutes,
