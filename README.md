@@ -22,13 +22,11 @@ The top three in Wayanad, Kerala, in the 2024 Lok Sabha election:
 |---|---|---|
 | Table of candidates | [`data/candidates.csv`](data/candidates.csv) | 39,789 rows, one per candidate per seat |
 | Photos | [`photos/<election>/`](photos/) | 39,786 JPEGs, 2.0 GB |
-| One zip of photos per election | [Zenodo](https://doi.org/10.5281/zenodo.24395870) | same photos |
+| The table and one zip of photos per election | [Zenodo](https://doi.org/10.5281/zenodo.24395870) | same files |
 
 The Zenodo link always opens the latest version. To cite the version described
-here, v2026.12, use
-[doi:10.5281/zenodo.25818543](https://doi.org/10.5281/zenodo.25818543). That version has
-the same photos and rows under older names: the table is `data/eci_results_join.csv`,
-and some folders hold several states (`2026_05_assemblies` is the five counted in May 2026).
+here, v2027.01, use
+[doi:10.5281/zenodo.25885530](https://doi.org/10.5281/zenodo.25885530).
 
 The table is enough to pick the photos you want, without cloning the repository:
 
